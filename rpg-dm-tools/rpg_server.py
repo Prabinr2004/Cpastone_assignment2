@@ -37,6 +37,10 @@ from tools.movement import (
     get_current_map as _get_current_map,
     move_character as _move_character,
 )
+from tools.actions import (
+    rest_character as _rest_character,
+    talk_to_npc as _talk_to_npc,
+)
 
 # Create the FastMCP server
 mcp = FastMCP(
@@ -302,6 +306,50 @@ def move_character(session_id: str, direction: str) -> Dict[str, Any]:
         On invalid direction: error with list of valid_exits.
     """
     return _move_character(session_id, direction)
+
+
+# ============================================================================
+# Character Action Tools
+# ============================================================================
+
+
+@mcp.tool()
+def rest_character(session_id: str, character_name: str) -> Dict[str, Any]:
+    """
+    Rest and recover health.
+
+    Use this when the character takes a rest, sleeps at an inn, or recovers.
+    Fully restores HP up to the character's maximum HP.
+
+    Args:
+        session_id: The game session identifier
+        character_name: Name of the character to rest
+
+    Returns:
+        On success: previous_hp, hp_recovered, current_hp, and description
+        On failure: error message if character not found
+    """
+    return _rest_character(session_id, character_name)
+
+
+@mcp.tool()
+def talk_to_npc(session_id: str, npc_name: str) -> Dict[str, Any]:
+    """
+    Have a conversation with an NPC.
+
+    Use this when the character wants to talk to a non-player character.
+    Provides information about the NPC, their personality, and topics they know about.
+
+    Args:
+        session_id: The game session identifier
+        npc_name: Name or type of NPC (e.g., "marta_innkeeper", "tobias_blacksmith",
+                 "elder_morris", "sera_stranger", "captain_aldric")
+
+    Returns:
+        On success: NPC name, role, personality, topics known, and conversation starter
+        On failure: error message if NPC not found
+    """
+    return _talk_to_npc(session_id, npc_name)
 
 
 # ============================================================================

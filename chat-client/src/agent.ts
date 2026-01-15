@@ -45,7 +45,7 @@ When in IC mode, be descriptive, dramatic, and fun!
 Use the lookup tools to reference lore and keep the world consistent.
 When combat happens, use roll_dice and describe the action cinematically.`;
 
-export type ModelProvider = "openai" | "anthropic";
+export type ModelProvider = "openai" | "anthropic" | "openrouter";
 
 export interface ModelConfig {
   provider: ModelProvider;
@@ -69,6 +69,14 @@ function createModel(config: ModelConfig): BaseChatModel {
       return new ChatAnthropic({
         model: config.model || "claude-sonnet-4-20250514",
         temperature: 0.7,
+      });
+    case "openrouter":
+      return new ChatOpenAI({
+        baseURL: "https://openrouter.ai/api/v1",
+        apiKey: process.env.OPENROUTER_API_KEY,
+        model: config.model || "anthropic/claude-3.5-sonnet",
+        temperature: 0.7,
+        maxTokens: 1024,  // Reduce tokens to save credits
       });
     case "openai":
     default:

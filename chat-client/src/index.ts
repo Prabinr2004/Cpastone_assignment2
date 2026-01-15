@@ -1,7 +1,18 @@
 import * as readline from "readline";
+import * as path from "path";
+import { fileURLToPath } from "url";
+import { config } from "dotenv";
 import chalk from "chalk";
 import { connectToMcpServer, loadMcpToolsAsLangChainTools } from "./mcp-tools.js";
 import { createGameAgent, type ModelProvider, type DebugCallbacks } from "./agent.js";
+
+// Load environment variables from .env file
+// Get __dirname in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectRoot = path.resolve(__dirname, "../../");
+const envPath = path.join(projectRoot, ".env");
+config({ path: envPath });
 
 const DEFAULT_SERVER_URL = "http://localhost:8000/mcp";
 
@@ -17,14 +28,18 @@ function detectModelConfig(): { provider: ModelProvider; model?: string } {
   const explicitModel = process.env.LLM_MODEL;
 
   // If provider explicitly set, use it
-  if (explicitProvider === "anthropic" || explicitProvider === "openai") {
-    return { provider: explicitProvider, model: explicitModel };
+  if (explicitProvider === "anthropic" || explicitProvider === "openai" || explicitProvider === "openrouter") {
+    return { provider: explicitProvider as ModelProvider, model: explicitModel };
   }
 
   // Auto-detect based on available API keys
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
   const hasOpenAI = !!process.env.OPENAI_API_KEY;
+  const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
 
+  if (hasOpenRouter) {
+    return { provider: "openrouter", model: explicitModel };
+  }
   if (hasAnthropic && !hasOpenAI) {
     return { provider: "anthropic", model: explicitModel };
   }
@@ -91,15 +106,17 @@ async function main() {
   // Check for API key
   const hasValidKey =
     (modelConfig.provider === "openai" && process.env.OPENAI_API_KEY) ||
-    (modelConfig.provider === "anthropic" && process.env.ANTHROPIC_API_KEY);
+    (modelConfig.provider === "anthropic" && process.env.ANTHROPIC_API_KEY) ||
+    (modelConfig.provider === "openrouter" && process.env.OPENROUTER_API_KEY);
 
   if (!hasValidKey) {
     console.log(chalk.red("Error: No API key found for the selected provider"));
     console.log(chalk.gray("\nSet one of the following:"));
     console.log(chalk.cyan("  export OPENAI_API_KEY=your-key-here"));
     console.log(chalk.cyan("  export ANTHROPIC_API_KEY=your-key-here"));
+    console.log(chalk.cyan("  export OPENROUTER_API_KEY=your-key-here"));
     console.log(chalk.gray("\nOptionally set LLM_PROVIDER to force a specific provider:"));
-    console.log(chalk.cyan('  export LLM_PROVIDER=anthropic  # or "openai"'));
+    console.log(chalk.cyan('  export LLM_PROVIDER=anthropic  # or "openai" or "openrouter"'));
     console.log(chalk.gray("\nOptionally set LLM_MODEL to use a specific model:"));
     console.log(chalk.cyan("  export LLM_MODEL=claude-sonnet-4-20250514\n"));
     process.exit(1);
